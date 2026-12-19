@@ -31,9 +31,9 @@ yarn-debug.log*
 yarn-error.log*
 
 # ─── Uploads (local stub storage) ───
-storage/
-uploads/
-tmp/
+/storage/
+/uploads/
+/tmp/
 
 # ─── Editor / OS ───
 .DS_Store
