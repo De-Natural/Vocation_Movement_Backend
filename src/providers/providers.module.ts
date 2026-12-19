@@ -1,7 +1,11 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, Logger, Module } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../config/configuration';
 import { STORAGE_PROVIDER } from './storage/storage.interface';
 import { LocalStorageProvider } from './storage/local-storage.provider';
+import {
+  CloudinaryStorageProvider,
+  parseCloudinaryUrl,
+} from './storage/cloudinary-storage.provider';
 import { EMAIL_PROVIDER } from './email/email.interface';
 import { StubEmailProvider } from './email/stub-email.provider';
 import { SmtpEmailProvider } from './email/smtp-email.provider';
@@ -35,7 +39,22 @@ import { StubGateway } from './payments/stub-gateway.provider';
       provide: STORAGE_PROVIDER,
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) => {
-        // if (config.providerMode === 'live') return new S3/CloudinaryProvider(config);
+        // Cloudinary as soon as CLOUDINARY_URL is set (independent of PROVIDER_MODE).
+        // Hosts like Vercel can't keep files on disk, so it is required there.
+        if (config.cloudinaryUrl) {
+          const creds = parseCloudinaryUrl(config.cloudinaryUrl);
+          if (!creds) {
+            throw new Error(
+              'CLOUDINARY_URL is malformed. Expected cloudinary://<api_key>:<api_secret>@<cloud_name>',
+            );
+          }
+          return new CloudinaryStorageProvider(creds, config.apiUrl);
+        }
+        if (process.env.VERCEL) {
+          new Logger('Storage').error(
+            'CLOUDINARY_URL is not set: uploads (profile photos, documents) will fail on Vercel, which cannot store files on disk.',
+          );
+        }
         return new LocalStorageProvider(config.apiUrl);
       },
     },
