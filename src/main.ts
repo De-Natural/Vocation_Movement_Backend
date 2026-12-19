@@ -51,12 +51,23 @@ async function bootstrap(): Promise<void> {
   app.use(cookieParser());
 
   // The SPA calls the API from its own origin with credentials (refresh cookie).
-  app.enableCors({
-    origin: config.frontendUrl,
-    credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  });
+  // DEV: allow every origin (`origin: true` echoes the caller's origin back,
+  // which — unlike a literal '*' — is valid together with credentials) and
+  // every requested header. In production CORS stays locked to FRONTEND_URL.
+  app.enableCors(
+    config.isProd
+      ? {
+          origin: config.frontendUrl,
+          credentials: true,
+          methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+          allowedHeaders: ['Content-Type', 'Authorization'],
+        }
+      : {
+          origin: true,
+          credentials: true,
+          methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+        },
+  );
 
   // Serve locally-stored uploads (dev/stub storage) at /storage/*.
   app.useStaticAssets(join(process.cwd(), 'storage'), { prefix: '/storage/' });

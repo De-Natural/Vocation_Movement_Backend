@@ -56,7 +56,11 @@ export class TokenService {
    * Validate a refresh token, rotate it (delete old, issue new), and
    * return the new token. Throws if invalid/expired/reused.
    */
-  async rotateRefreshToken(raw: string): Promise<{ userId: string; refreshToken: string }> {
+  async rotateRefreshToken(raw: string | undefined): Promise<{ userId: string; refreshToken: string }> {
+    // No cookie / empty body (e.g. a visitor who is not signed in): a clean 401, not a crash.
+    if (typeof raw !== 'string' || !raw) {
+      throw AppException.unauthorized('No refresh token');
+    }
     const parts = raw.split('.');
     if (parts.length !== 3) {
       throw AppException.unauthorized('Invalid refresh token');
@@ -92,7 +96,8 @@ export class TokenService {
   }
 
   /** Revoke a single refresh token (logout). */
-  async revokeRefreshToken(raw: string): Promise<void> {
+  async revokeRefreshToken(raw: string | undefined): Promise<void> {
+    if (typeof raw !== 'string' || !raw) return;
     const parts = raw.split('.');
     if (parts.length !== 3) return;
     const [userId, tokenId] = parts;
